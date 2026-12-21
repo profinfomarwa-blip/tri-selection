@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tri par sélection, pas à pas | Marwa Zouaoui</title>
+<meta name="claude:search" content="Page interactive qui illustre le tri par sélection étape par étape. On modifie les valeurs du tableau, on clique sur Étape suivante et on voit les boîtes bouger, les variables i, j, pos_min et aux, le code surligné et une explication. Outil pédagogique d’algorithmique, proche d’un visualiseur d’algorithmes de tri.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#eaf0f6; --panel:#ffffff; --ink:#14213d; --muted:#5b6b82; --line:#c9d4e1;
+  --cur:#f2a93b; --min:#0f9d8a; --done:#3a9d5d; --box:#f6f9fc; --hl:#fff1cf; --accent:#2f5bd8; --accent-ink:#ffffff; --kw:#a000c8; --bl:#0000d6; --fn:#795e26; --ty:#1f7a94; --va:#001080;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1624; --panel:#18233a; --ink:#e8eef8; --muted:#97a6bf; --line:#2c3b58;
+    --cur:#e9a23b; --min:#2bc2ad; --done:#4cb674; --box:#1f2d49; --hl:#3a3320; --accent:#6f93ff; --accent-ink:#0f1624; --kw:#d98bea; --bl:#7ea6ff; --fn:#dcdcaa; --ty:#4ec9b0; --va:#9cdcfe;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1624; --panel:#18233a; --ink:#e8eef8; --muted:#97a6bf; --line:#2c3b58;
+  --cur:#e9a23b; --min:#2bc2ad; --done:#4cb674; --box:#1f2d49; --hl:#3a3320; --accent:#6f93ff; --accent-ink:#0f1624; --kw:#d98bea; --bl:#7ea6ff; --fn:#dcdcaa; --ty:#4ec9b0; --va:#9cdcfe;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:780px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:1rem;margin:0 0 10px}
+#stage{position:relative;height:150px;overflow-x:auto;overflow-y:hidden}
+#row{position:relative;height:150px}
+.box{position:absolute;top:30px;transition:transform .6s cubic-bezier(.5,0,.2,1)}
+.face{height:64px;border:2px solid var(--line);border-radius:10px;background:var(--box);display:flex;align-items:center;justify-content:center;transition:background .3s,border-color .3s}
+.face input{width:100%;height:100%;border:0;background:transparent;color:var(--ink);text-align:center;font:600 1.25rem ui-monospace,Menlo,Consolas,monospace;outline:none;border-radius:8px;-moz-appearance:textfield}
+.face input::-webkit-outer-spin-button,.face input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.face input:focus-visible{outline:2px solid var(--accent)}
+.box.done .face{background:color-mix(in srgb,var(--done) 22%,var(--box));border-color:var(--done)}
+.box.isj .face{background:color-mix(in srgb,var(--cur) 30%,var(--box));border-color:var(--cur)}
+.box.ism .face{background:color-mix(in srgb,var(--min) 28%,var(--box));border-color:var(--min)}
+.box.isj.ism .face{border-color:var(--min);border-style:dashed}
+.box.isi .face{box-shadow:0 0 0 3px var(--ink)}
+.box.hop .face{animation:hop .6s ease}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-26px)}}
+.tags{display:flex;gap:4px;justify-content:center;margin-top:6px;min-height:22px}
+.tag{font:600 .75rem ui-monospace,Menlo,Consolas,monospace;padding:1px 7px;border-radius:99px;color:#fff}
+.tag.i{background:var(--ink);color:var(--panel)} .tag.j{background:var(--cur);color:#14213d} .tag.m{background:var(--min);color:#04211d}
+.pos{text-align:center;font:.75rem ui-monospace,Menlo,Consolas,monospace;color:var(--muted);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;border-radius:9px;cursor:pointer;min-height:42px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.spacer{flex:1}
+#count{color:var(--muted);font-size:.9rem}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.var{border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:var(--box)}
+.var small{display:block;color:var(--muted);font:.78rem ui-monospace,Menlo,Consolas,monospace}
+.var b{font:700 1.3rem ui-monospace,Menlo,Consolas,monospace}
+.var.pulse{animation:pulse .7s ease}
+@keyframes pulse{0%{background:var(--cur)}100%{background:var(--box)}}
+pre{margin:0;font:.92rem/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+.ln{white-space:pre;padding:0 8px;border-left:4px solid transparent;border-radius:4px}
+.ln.on{background:var(--hl);border-left-color:var(--cur)}
+#expl{font-size:1.02rem;min-height:3.2em}
+table.decl{border-collapse:collapse;margin-top:14px;font:.9rem ui-monospace,Menlo,Consolas,monospace}
+table.decl th,table.decl td{border:1px solid var(--line);padding:4px 12px;text-align:left}
+table.decl th{background:var(--box)}
+.note{color:var(--muted);font-size:.9rem;margin:10px 0 0}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.vol{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.vol input{accent-color:var(--accent);width:110px}
+@media (prefers-reduced-motion:reduce){.box,.face{transition:none}.box.hop .face,.var.pulse{animation:none}}
+.kw{color:var(--kw)} .bl{color:var(--bl)} .fn{color:var(--fn)} .ty{color:var(--ty)} .va{color:var(--va)}
+.principe ol{margin:0;padding-left:22px} .principe li{margin:4px 0}
+table.decl th{color:var(--bl)}
+main{max-width:1040px}
+.hero{background:linear-gradient(120deg,#1f3fa6,#0b7f70);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:14px}
+.hero h1{font-size:clamp(1.6rem,4.5vw,2.3rem)}
+.hero p{margin:4px 0 0}
+.hero .auteur{margin-top:14px;padding-top:10px;border-top:1px solid #ffffff55;font-size:1.05rem}
+.card{border-radius:14px;box-shadow:0 3px 12px #14213d14}
+h2{color:var(--accent);font-size:1.08rem}
+#row{margin:0 auto}
+section[aria-label="Explication"]{border-left:6px solid var(--cur)}
+#expl{font-size:1.12rem;min-height:3.4em}
+section[aria-label="Commandes"],section[aria-label="Son"]{justify-content:center}
+.duo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.duo .card{margin:0}
+@media (min-width:860px){.duo{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}}
+@media (min-width:900px){
+  main{max-width:1280px;padding:8px 12px;display:grid;column-gap:10px;row-gap:8px;align-content:start;
+    grid-template-columns:minmax(400px,2fr) minmax(0,3fr);grid-template-rows:auto auto auto auto 1fr;
+    grid-template-areas:"hero hero" "code tab" "code cmd" "code vars" "code expl" "princ princ" "son son"}
+  .duo{display:contents}
+  main .card{margin:0;padding:8px 12px}
+  .hero{grid-area:hero;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0;padding:8px 16px;border-radius:10px}
+  .hero h1{font-size:1.25rem;margin:0}
+  .hero p{margin:0;font-size:.9rem}
+  .hero .auteur{margin:0 0 0 auto;padding:0;border:0}
+  section[aria-label="Code"]{grid-area:code;align-self:start}
+  section[aria-label="Tableau"]{grid-area:tab}
+  section[aria-label="Commandes"]{grid-area:cmd}
+  section[aria-label="Variables"]{grid-area:vars}
+  section[aria-label="Explication"]{grid-area:expl;align-self:start}
+  section[aria-label="Principe"]{grid-area:princ}
+  section[aria-label="Son"]{grid-area:son}
+  h2{font-size:.95rem;margin:0 0 4px}
+  #stage,#row{height:120px}
+  .box{top:20px}
+  .face{height:52px}
+  .legend{margin:0;font-size:.75rem}
+  section[aria-label="Commandes"]{gap:6px}
+  section[aria-label="Commandes"] button{min-height:34px;padding:4px 10px;font-size:.9rem}
+  .vars{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .var{padding:2px 8px}
+  .var small{font-size:.7rem;overflow-wrap:anywhere}
+  .var b{font-size:1.05rem}
+  pre{font-size:.86rem;line-height:1.5}
+  table.decl{margin-top:8px;font-size:.82rem}
+  table.decl th,table.decl td{padding:2px 10px}
+  #expl{font-size:.98rem;min-height:3em}
+}
+.com{color:var(--muted);font-style:italic}
+.ln{min-height:1.35em}
+.tags{flex-wrap:wrap;gap:2px}
+@media (min-width:900px){
+  main{grid-template-columns:minmax(450px,2fr) minmax(0,3fr)}
+  #stage,#row{height:138px}
+  pre{font-size:.8rem;line-height:1.35}
+}
+.deco{max-width:100%;margin:2px 0}
+.deco .b{animation:flotte 3s ease-in-out infinite}
+@keyframes flotte{50%{transform:translateY(-4px)}}
+@media (min-width:900px){.hero .deco{margin:-4px 0 -4px auto}}
+@media (prefers-reduced-motion:reduce){.deco .b{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>Le tri par sélection, pas à pas</h1>
+    <p>Implémentation intégrée</p>
+    <svg class="deco" viewBox="0 0 190 56" width="170" height="50" role="img" aria-label="Une loupe sur la plus petite barre"><rect x="8" y="18" width="18" height="28" rx="3" fill="#fff" fill-opacity="0.75"/><rect x="34" y="6" width="18" height="40" rx="3" fill="#fff" fill-opacity="0.75"/><rect x="60" y="24" width="18" height="22" rx="3" fill="#fff" fill-opacity="0.75"/><rect x="86" y="36" width="18" height="10" rx="3" fill="#f2a93b" fill-opacity="1"/><rect x="112" y="12" width="18" height="34" rx="3" fill="#fff" fill-opacity="0.75"/><rect x="138" y="28" width="18" height="18" rx="3" fill="#fff" fill-opacity="0.75"/><g class="b"><circle cx="95" cy="38" r="13" fill="#fff" fill-opacity=".15" stroke="#f2a93b" stroke-width="3.5"/><path d="M104 47l11 11" stroke="#f2a93b" stroke-width="5" stroke-linecap="round"/></g></svg>
+    <p class="auteur">Réalisé par <strong>Marwa Zouaoui</strong></p>
+  </header>
+
+  <section class="card" aria-label="Tableau">
+    <div id="stage"><div id="row"></div></div>
+    <div class="legend">
+      <span><i style="border-color:var(--ink)"></i>i : position à remplir</span>
+      <span><i style="border-color:var(--cur);background:var(--cur)"></i>j : case comparée</span>
+      <span><i style="border-color:var(--min);background:var(--min)"></i>pos_min : position du minimum</span>
+      <span><i style="border-color:var(--done);background:var(--done)"></i>case triée</span>
+    </div>
+  </section>
+
+  <div class="duo">
+  <section class="card" aria-label="Code">
+    <h2>Algorithme</h2>
+    <pre id="code"></pre>
+    <table class="decl">
+      <tr><th>Objet</th><th>Nature / Type</th></tr>
+      <tr><td>i, j, pos_min, aux</td><td class="ty">entier</td></tr>
+    </table>
+  </section>
+
+  <section class="card" aria-label="Variables">
+    <h2>Variables</h2>
+    <div class="vars" id="vars"></div>
+  </section>
+
+  </div>
+
+  <section class="card controls" aria-label="Commandes">
+    <button id="next" class="primary">Étape suivante</button>
+    <button id="prev">Précédente</button>
+    <button id="reset">Recommencer</button>
+    <span id="count"></span>
+    <span class="spacer"></span>
+    <button id="rand">Aléatoire</button>
+    <button id="less" aria-label="Retirer une case">−</button>
+    <button id="more" aria-label="Ajouter une case">+</button>
+  </section>
+
+  <section class="card" aria-label="Explication">
+    <h2>Ce qui se passe</h2>
+    <div id="expl" aria-live="polite"></div>
+    <p class="note" id="voiceMsg" role="status"></p>
+  </section>
+
+  <section class="card principe" aria-label="Principe">
+    <h2>Principe du tri par sélection</h2>
+    <ol>
+      <li>Rechercher le plus petit élément dans la partie non triée du tableau (initialement à partir de la première position).
+        <ul><li>Le placer, par permutation, à la position en cours (initialement la première position).</li></ul></li>
+      <li>Répéter l’étape 1 jusqu’à la fin du tableau.</li>
+    </ol>
+  </section>
+
+  <section class="card controls" aria-label="Son">
+    <button id="narr" aria-pressed="true">Narration</button>
+    <button id="music" aria-pressed="false">Musique</button>
+    <button id="auto" aria-pressed="false">Lecture automatique</button>
+    <label class="vol">Volume musique <input id="vol" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  </section>
+
+</main>
+
+<script>
+const CODE = [
+  "procédure tri_par_sélection(@T: tab, N:entier)",
+  "début",
+  "    pour i de 0 à N-2 faire",
+  "        // recherche de la position du minimum",
+  "        pos_min ⟵ i",
+  "        pour j de i+1 à N-1 faire",
+  "            si T[j] < T[pos_min] alors",
+  "                pos_min ⟵ j",
+  "            fin_si",
+  "        fin_pour",
+  "",
+  "        // permutation de la case actuelle (numéro i) avec",
+  "        // la case qui contient le minimum (numéro pos_min)",
+  "        si i ≠ pos_min alors",
+  "            aux ⟵ T[i]",
+  "            T[i] ⟵ T[pos_min]",
+  "            T[pos_min] ⟵ aux",
+  "        fin_si",
+  "    fin_pour",
+  "fin"
+];
+const GAP = 10;
+let vals = [29, 10, 14, 37, 5, 21];
+let steps = [], cur = 0, boxes = [], W = 64, prevVars = {};
+
+const $ = id => document.getElementById(id);
+const row = $("row");
+
+$("code").innerHTML = CODE.map((l, k) => `<div class="ln" id="ln${k}"></div>`).join("");
+const TOKENS = /(tri_par_sélection)|(procédure)|(début|pour|de|à|faire|si|alors|fin_si|fin_pour|fin)(?![\p{L}_])|(entier|tab(?![\p{L}_])|\d+)|(pos_min|aux|T|N|i|j)(?![\p{L}_])/gu;
+CODE.forEach((l, k) => $("ln" + k).innerHTML = l.trim().startsWith("//") ? `<span class="com">${l}</span>` :
+  l.replace(TOKENS, (m, fn, bl, kw, ty, va) => `<span class="${fn ? "fn" : bl ? "bl" : kw ? "kw" : ty ? "ty" : "va"}">${m}</span>`));
+
+function buildSteps() {
+  const n = vals.length, S = [];
+  let order = vals.map((_, k) => k), sorted = 0, aux = null;
+  const v = p => vals[order[p]];
+  const add = (line, text, o) => S.push({ line, text, order: order.slice(), sorted, aux,
+    i: o.i ?? null, j: o.j ?? null, m: o.m ?? null, cmp: o.cmp ?? null, swap: o.swap || null });
+  add(-1, `Le tableau contient N = ${n} valeurs. Clique sur « Étape suivante » pour lancer l’algorithme.`, {});
+  for (let i = 0; i < n - 1; i++) {
+    add(2, `Tour ${i + 1} : i = ${i}. On cherche le plus petit élément parmi T[${i}] à T[${n - 1}]. Il ira dans la case ${i}.`, { i });
+    let m = i;
+    add(4, `On suppose d’abord que le minimum est T[${i}] = ${v(i)}, donc pos_min ⟵ ${i}.`, { i, m });
+    for (let j = i + 1; j < n; j++) {
+      add(5, `j = ${j} : on va examiner T[${j}] = ${v(j)}.`, { i, j, m });
+      const less = v(j) < v(m);
+      add(6, `On compare T[j] = ${v(j)} et T[pos_min] = ${v(m)}. La condition ${v(j)} < ${v(m)} est ${less ? "vraie" : "fausse"}.` + (less ? "" : " On ne change rien."), { i, j, m, cmp: less });
+      if (less) { m = j; add(7, `Nouveau minimum : pos_min ⟵ ${j}, de valeur ${v(j)}.`, { i, j, m }); }
+    }
+    if (m === i) {
+      sorted = i + 1;
+      add(13, `Fin de la boucle sur j. pos_min = i = ${i} : la condition i ≠ pos_min est fausse, la case ${i} contient déjà le plus petit. Elle est triée.`, { i, m });
+    } else {
+      add(13, `Fin de la boucle sur j. pos_min = ${m} est différent de i = ${i} : la condition est vraie, il faut échanger.`, { i, m });
+      const a = v(i), b = v(m);
+      aux = a;
+      add(14, `On sauvegarde T[${i}] dans une variable temporaire : aux ⟵ ${a}.`, { i, m });
+      [order[i], order[m]] = [order[m], order[i]];
+      sorted = i + 1;
+      add([15, 16], `T[${i}] ⟵ T[${m}] (${b}), puis T[${m}] ⟵ aux (${a}). Les deux cases sont échangées et la case ${i} est désormais triée.`, { i, m, swap: [i, m] });
+    }
+  }
+  sorted = n;
+  add(-1, `Terminé ! Le tableau est trié par ordre croissant. La dernière case est forcément la bonne.`, {});
+  steps = S;
+}
+
+function layout() {
+  const n = vals.length, avail = $("stage").clientWidth;
+  W = Math.max(40, Math.min(72, Math.floor((avail - GAP * (n - 1)) / n)));
+  row.style.width = (n * W + (n - 1) * GAP) + "px";
+}
+
+function makeBoxes() {
+  row.innerHTML = ""; boxes = [];
+  vals.forEach((x, id) => {
+    const b = document.createElement("div"); b.className = "box"; b.style.width = W + "px";
+    b.innerHTML = `<div class="face"><input type="number" inputmode="numeric" aria-label="Valeur ${id + 1}"></div><div class="tags"></div><div class="pos"></div>`;
+    const inp = b.querySelector("input"); inp.value = x;
+    inp.addEventListener("change", () => {
+      let n = parseInt(inp.value, 10); if (isNaN(n)) n = 0;
+      vals[id] = Math.max(-99, Math.min(999, n)); restart();
+    });
+    row.appendChild(b); boxes.push(b);
+  });
+}
+
+function setVar(key, label, value, el) {
+  const s = String(value);
+  const changed = prevVars[key] !== undefined && prevVars[key] !== s;
+  prevVars[key] = s;
+  el.querySelector("b").textContent = s;
+  if (changed) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); }
+}
+
+function render() {
+  const s = steps[cur];
+  boxes.forEach((b, id) => {
+    const p = s.order.indexOf(id);
+    b.style.transform = `translateX(${p * (W + GAP)}px)`;
+    b.style.width = W + "px";
+    b.className = "box" + (p < s.sorted ? " done" : "") + (p === s.j ? " isj" : "") + (p === s.m ? " ism" : "") + (p === s.i ? " isi" : "");
+    if (s.swap && s.swap.includes(p)) { void b.offsetWidth; b.classList.add("hop"); }
+    const tags = [];
+    if (p === s.i) tags.push('<span class="tag i">i</span>');
+    if (p === s.j) tags.push('<span class="tag j">j</span>');
+    if (p === s.m) tags.push('<span class="tag m">pos_min</span>');
+    b.querySelector(".tags").innerHTML = tags.join("");
+    b.querySelector(".pos").textContent = p;
+    const inp = b.querySelector("input");
+    if (document.activeElement !== inp) inp.value = vals[id];
+  });
+  const t = p => p === null ? "–" : vals[s.order[p]];
+  const items = [
+    ["i", "i", s.i ?? "–"], ["j", "j", s.j ?? "–"], ["m", "pos_min", s.m ?? "–"],
+    ["tj", "T[j]", t(s.j)], ["tm", "T[pos_min]", t(s.m)], ["aux", "aux", s.aux ?? "–"],
+    ["c", "T[j] < T[pos_min]", s.cmp === null ? "–" : (s.cmp ? "vrai" : "faux")]
+  ];
+  const holder = $("vars");
+  if (!holder.children.length) holder.innerHTML = items.map(() => `<div class="var"><small></small><b></b></div>`).join("");
+  items.forEach(([k, label, val], n) => { const el = holder.children[n]; el.querySelector("small").textContent = label; setVar(k, label, val, el); });
+  const L = [].concat(s.line);
+  CODE.forEach((_, k) => $("ln" + k).classList.toggle("on", L.includes(k)));
+  $("expl").textContent = s.text;
+  $("count").textContent = `Étape ${cur} / ${steps.length - 1}`;
+  $("next").disabled = cur >= steps.length - 1;
+  $("prev").disabled = cur === 0;
+}
+
+function restart() { stopAll(); prevVars = {}; cur = 0; buildSteps(); render(); }
+function rebuildAll() { layout(); makeBoxes(); restart(); }
+
+/* ---------- Narration (synthèse vocale du navigateur) ---------- */
+const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+let narrOn = !!synth, auto = false, autoTimer = null, speakId = 0, speaking = false;
+
+function clean(t) {
+  return t.replace(/T\[([^\]]+)\]/g, "T de $1")
+    .replace(/[⟵←⬅]\uFE0F?/g, " reçoit ").replace(/≤/g, " inférieur ou égal à ").replace(/≥/g, " supérieur ou égal à ")
+    .replace(/≠/g, " différent de ").replace(/</g, " inférieur à ").replace(/>/g, " supérieur à ").replace(/=/g, " égale ")
+    .replace(/\+/g, " plus ").replace(/(\b[ijN]|milieu|\d) ?- ?(?=\d)/g, "$1 moins ").replace(/-(?=\d)/g, "moins ")
+    .replace(/pos_min/g, "position du minimum").replace(/_/g, " ").replace(/\bdiv\b/g, "divisé par").replace(/\bdebut\b/g, "début")
+    .replace(/ *:/g, ",")
+    // on ne garde que lettres, chiffres et ponctuation simple : aucun signe ne peut être lu comme un émoticône
+    .replace(/[^\p{L}\p{N} .,'’?!-]/gu, " ").replace(/\s+/g, " ").trim();
+}
+let voices = [];
+function loadVoices() { try { voices = synth.getVoices(); } catch (e) { voices = []; } }
+if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+function speakText(text, id, done) {
+  $("voiceMsg").textContent = "";
+  if (synth.speaking || synth.pending) synth.cancel();
+  const u = new SpeechSynthesisUtterance(clean(text));
+  u.lang = "fr-FR"; u.rate = 0.95; u.volume = 1;
+  if (!voices.length) loadVoices();
+  const v = voices.find(x => /^fr/i.test(x.lang)); if (v) u.voice = v;
+  let started = false;
+  u.onstart = () => { started = true; $("voiceMsg").textContent = ""; if (id === speakId) { speaking = true; setGain(); } };
+  const end = () => { if (id !== speakId) return; speaking = false; setGain(); if (done) done(); };
+  u.onend = end; u.onerror = end;
+  setTimeout(() => {
+    if (id !== speakId) return;
+    try { synth.resume(); } catch (e) {}
+    synth.speak(u);
+  }, 80);
+  setTimeout(() => {
+    if (id === speakId && !started) {
+      $("voiceMsg").textContent = "La voix ne démarre pas sur cet appareil ou ce navigateur. Vérifie que le son n’est pas coupé (mode silencieux, volume des médias) et qu’une voix française est installée dans les réglages d’accessibilité ou de synthèse vocale.";
+      speakId++; try { synth.cancel(); } catch (e) {}
+      if (done) done();
+    }
+  }, 3000);
+}
+function queueNext(delay = 900) {
+  clearTimeout(autoTimer);
+  if (!auto) return;
+  if (cur >= steps.length - 1) { setAuto(false); return; }
+  autoTimer = setTimeout(() => { cur++; render(); narrate(); }, delay);
+}
+function narrate() {
+  clearTimeout(autoTimer);
+  const id = ++speakId;
+  if (narrOn && synth) speakText(steps[cur].text, id, () => queueNext());
+  else queueNext(2200);
+}
+function setAuto(on) {
+  auto = on; $("auto").setAttribute("aria-pressed", on);
+  if (!on) clearTimeout(autoTimer);
+}
+function stopAll() {
+  setAuto(false); speakId++; speaking = false;
+  if (synth) synth.cancel();
+  setGain();
+}
+
+/* ---------- Musique d’ambiance (Web Audio, aucun fichier) ---------- */
+const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25];
+const PROG = [[0, 2, 3], [4, 2, 0], [3, 1, 4], [2, 0, 3]];
+let actx = null, mGain = null, mTimer = null, nStep = 0, musicOn = false;
+function setGain() {
+  if (!mGain) return;
+  const base = parseFloat($("vol").value) * 0.3;
+  mGain.gain.setTargetAtTime(base * (speaking ? 0.3 : 1), actx.currentTime, 0.25);
+}
+function note(f, t, d, type) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.5, t + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(mGain); o.start(t); o.stop(t + d + 0.05);
+}
+function tick() {
+  const t = actx.currentTime + 0.05, chord = PROG[Math.floor(nStep / 6) % PROG.length];
+  note(SCALE[chord[nStep % 3]], t, 1.8, "sine");
+  if (nStep % 6 === 0) note(SCALE[chord[0]] / 2, t, 3.2, "triangle");
+  nStep++;
+}
+function setMusic(on) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (on && !AC) return;
+  musicOn = on; $("music").setAttribute("aria-pressed", on);
+  if (on) {
+    if (!actx) { actx = new AC(); mGain = actx.createGain(); mGain.connect(actx.destination); }
+    actx.resume(); setGain(); mTimer = setInterval(tick, 480); tick();
+  } else { clearInterval(mTimer); if (actx) actx.suspend(); }
+}
+
+$("narr").onclick = () => {
+  narrOn = !narrOn; $("narr").setAttribute("aria-pressed", narrOn);
+  if (narrOn) narrate(); else { speakId++; speaking = false; if (synth) synth.cancel(); setGain(); queueNext(1500); }
+};
+$("music").onclick = () => setMusic(!musicOn);
+$("vol").oninput = setGain;
+$("auto").onclick = () => {
+  if (auto) { setAuto(false); return; }
+  if (cur >= steps.length - 1) { restart(); }
+  setAuto(true); narrate();
+};
+if (!synth) { narrOn = false; $("narr").setAttribute("aria-pressed", false); $("narr").disabled = true; $("narr").title = "Synthèse vocale non disponible dans ce navigateur"; $("voiceMsg").textContent = "La narration vocale n’est pas disponible ici. Ouvre cette page dans le navigateur de ton appareil (Chrome, Safari…) pour entendre la voix. La musique et les explications écrites fonctionnent partout."; }
+
+$("next").onclick = () => { if (cur < steps.length - 1) { cur++; render(); narrate(); } };
+$("prev").onclick = () => { if (cur > 0) { cur--; render(); narrate(); } };
+$("reset").onclick = () => { restart(); narrate(); };
+$("rand").onclick = () => { vals = vals.map(() => Math.floor(Math.random() * 90) + 1); rebuildAll(); };
+$("more").onclick = () => { if (vals.length < 10) { vals.push(Math.floor(Math.random() * 90) + 1); rebuildAll(); } };
+$("less").onclick = () => { if (vals.length > 3) { vals.pop(); rebuildAll(); } };
+window.addEventListener("resize", () => { layout(); render(); });
+
+rebuildAll();
+</script>
+</body>
+</html>
